@@ -122,6 +122,7 @@ servers:
 - `global.default_port` for servers that omit `listen` (defaults to 80), `global.worker_connections`, and global proxy connect/read/send timeouts
 - Named upstreams, each with an `address`
 - Multiple servers, with `name`, optional `listen` port (defaults to `global.default_port`, itself defaulting to 80), optional TLS certificate/key paths, and routes
+- Per-server `force_https: true` redirects HTTP requests to HTTPS on port 443 with status 308, preserving paths and queries. Configure the HTTPS listener and certificates separately; see the configuration references for an example.
 - Route match modes: `exact`, `prefix`, `segment_prefix`, and regular expression `regex`
 - Per-route upstream, path preservation (enabled by default), optional rewrite and trailing slash redirect
 - WebSocket upgrade headers and per-route proxy timeout overrides

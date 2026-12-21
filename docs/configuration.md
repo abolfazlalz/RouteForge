@@ -196,11 +196,31 @@ Each item in `servers` defines a virtual host.
 | `name` | string | Required. Used to match the HTTP Host header and, for TLS, should correspond to the certificate's SNI name. |
 | `listen` | integer | Optional TCP port. Defaults to `global.default_port`, or `80` if that is omitted. |
 | `tls` | mapping | Optional. Certificate and key enable TLS on the server's listener. |
+| `force_https` | boolean | Defaults to `false`. Redirects every HTTP request to HTTPS on port 443 with status 308, preserving the method, path, and query. HTTPS requests continue normally. |
 | `routes` | list | Routes for this virtual host. Each route must refer to a declared upstream. |
 
 Multiple servers may share a port and are selected by `name`. In native mode, if TLS is enabled for a host on a port, the listener on that port uses TLS; all virtual hosts sharing that listener must be appropriate for TLS. Use separate ports for separate listeners. Native mode does not automatically choose port `443`: set `listen: 443` explicitly for HTTPS unless you intentionally set `global.default_port` to `443`.
 
 ### TLS
+
+Set `force_https: true` on the HTTP server to require HTTPS. Configure a separate HTTPS server with the same name, `listen: 443`, TLS certificate/key, and routes (or provide HTTPS through an external endpoint). This option does not create a TLS listener or issue certificates. The incoming HTTP port is removed from the redirect target. Redirects run before route matching and the native health endpoint. Forwarded protocol headers are not trusted; enable this option on the public HTTP listener to avoid loops behind a TLS-terminating proxy.
+
+```yaml
+servers:
+  - name: app.example.com
+    listen: 80
+    force_https: true
+  - name: app.example.com
+    listen: 443
+    tls:
+      certificate: /etc/routeforge/tls/fullchain.pem
+      key: /etc/routeforge/tls/private.key
+    routes:
+      - path: /
+        upstream: app
+```
+
+The example assumes an upstream named `app` exists.
 
 ```yaml
 servers:

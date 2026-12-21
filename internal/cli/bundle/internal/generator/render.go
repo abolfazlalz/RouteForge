@@ -14,6 +14,7 @@ http {
  map $http_upgrade $connection_upgrade { default upgrade; '' close; }
 {{range .Servers}} server { listen {{.Listen}}{{if .TLS}} ssl{{end}}; server_name {{.Name}};
 {{if .TLS}} ssl_certificate {{.TLS.Certificate}}; ssl_certificate_key {{.TLS.Key}};{{end}}
+{{if .ForceHTTPS}}{{if not .TLS}} return 308 https://$host$request_uri;{{end}}{{end}}
 {{range .Routes}}{{if .Redirect}} location = {{.Path}} { return 301 {{.Path}}/; }{{end}}
  location {{.Modifier}}{{.Path}}{{.Suffix}} { proxy_pass http://{{.Address}}{{.PassURI}}; proxy_http_version 1.1;
  proxy_set_header Host $http_host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme;
@@ -31,10 +32,11 @@ type rt struct {
 	Connect, Read, Send                      string
 }
 type srv struct {
-	Name   string
-	Listen int
-	TLS    *config.TLS
-	Routes []rt
+	ForceHTTPS bool
+	Name       string
+	Listen     int
+	TLS        *config.TLS
+	Routes     []rt
 }
 type model struct {
 	Connections int
@@ -47,7 +49,7 @@ func Render(c *config.Config) ([]byte, error) {
 		m.Connections = 1024
 	}
 	for _, s := range c.Servers {
-		v := srv{Name: s.Name, Listen: s.Listen, TLS: s.TLS}
+		v := srv{Name: s.Name, Listen: s.Listen, TLS: s.TLS, ForceHTTPS: s.ForceHTTPS}
 		if v.Listen == 0 {
 			v.Listen = c.Global.DefaultPort
 			if v.Listen == 0 {

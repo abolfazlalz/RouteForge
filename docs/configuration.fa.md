@@ -202,6 +202,25 @@ upstreams:
 
 ### TLS
 
+با تنظیم `force_https: true` روی سرور HTTP، تمام درخواست‌ها با کد `308` به HTTPS روی پورت `443` هدایت می‌شوند؛ متد، مسیر و query حفظ می‌شوند و پورت HTTP از مقصد حذف می‌شود. پیش‌فرض `false` است و درخواست HTTPS بدون ریدایرکت ادامه پیدا می‌کند. یک سرور جدا با همان نام، `listen: 443`، تنظیمات `tls` و routeها تعریف کنید یا HTTPS را در سرویس دیگری فراهم کنید؛ این گزینه listener یا گواهی TLS ایجاد نمی‌کند. ریدایرکت پیش از انتخاب route و endpoint سلامت native انجام می‌شود. هدر `X-Forwarded-Proto` مبنای تشخیص نیست؛ برای جلوگیری از حلقه پشت پراکسی پایان‌دهندهٔ TLS، این گزینه را روی listener عمومی HTTP فعال کنید.
+
+```yaml
+servers:
+  - name: app.example.com
+    listen: 80
+    force_https: true
+  - name: app.example.com
+    listen: 443
+    tls:
+      certificate: /etc/routeforge/tls/fullchain.pem
+      key: /etc/routeforge/tls/private.key
+    routes:
+      - path: /
+        upstream: app
+```
+
+در این مثال باید upstream با نام `app` از قبل تعریف شده باشد.
+
 ```yaml
 servers:
   - name: secure.example.test

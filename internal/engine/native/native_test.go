@@ -2,6 +2,7 @@ package native
 
 import (
 	"context"
+	"crypto/tls"
 	"io"
 	"log/slog"
 	"net"
@@ -12,6 +13,40 @@ import (
 
 	"github.com/routeforge/routeforge/internal/config"
 )
+
+func TestForceHTTPS(t *testing.T) {
+	proxy := New(nil)
+	candidate := &config.Config{Version: 1, Upstreams: map[string]config.Upstream{"app": {Address: "localhost:8080"}}, Servers: []config.Server{{Name: "app.test", Listen: 80, ForceHTTPS: true}}}
+	if err := proxy.Apply(candidate); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/some%2Fpath?q=1&next=%2F", "/healthz", "/missing"} {
+		request := httptest.NewRequest(http.MethodPost, "http://app.test:8080"+path, strings.NewReader("payload"))
+		request.Header.Set("X-Forwarded-Proto", "https")
+		response := httptest.NewRecorder()
+		proxy.ServeHTTP(response, request)
+		if response.Code != http.StatusPermanentRedirect || response.Header().Get("Location") != "https://app.test"+path {
+			t.Fatalf("unexpected redirect: %d %q", response.Code, response.Header().Get("Location"))
+		}
+	}
+	request := httptest.NewRequest(http.MethodGet, "https://app.test/healthz", nil)
+	request.TLS = &tls.ConnectionState{}
+	request = request.WithContext(context.WithValue(request.Context(), http.LocalAddrContextKey, &net.TCPAddr{Port: 80}))
+	response := httptest.NewRecorder()
+	proxy.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("HTTPS request redirected: %d", response.Code)
+	}
+	candidate.Servers[0].ForceHTTPS = false
+	if err := proxy.Apply(candidate); err != nil {
+		t.Fatal(err)
+	}
+	response = httptest.NewRecorder()
+	proxy.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://app.test/healthz", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("force_https remained enabled after reload: %d", response.Code)
+	}
+}
 
 // TestProxyRewriteHeadersAndQuery exercises the configured native forwarding path.
 type roundTripFunc func(*http.Request) (*http.Response, error)

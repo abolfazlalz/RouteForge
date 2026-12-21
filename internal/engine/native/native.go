@@ -24,8 +24,9 @@ import (
 var _ engine.Engine = (*Engine)(nil)
 
 type hostRoutes struct {
-	routes []router.CompiledRoute
-	tls    *config.TLS
+	forceHTTPS bool
+	routes     []router.CompiledRoute
+	tls        *config.TLS
 }
 type snapshot struct {
 	hosts        map[int]map[string]hostRoutes
@@ -83,7 +84,7 @@ func (e *Engine) Apply(c *config.Config) error {
 		if err != nil {
 			return err
 		}
-		n.hosts[port][key] = hostRoutes{routes: routes, tls: s.TLS}
+		n.hosts[port][key] = hostRoutes{routes: routes, tls: s.TLS, forceHTTPS: s.ForceHTTPS}
 		if s.TLS != nil {
 			cert, err := tls.LoadX509KeyPair(s.TLS.Certificate, s.TLS.Key)
 			if err != nil {
@@ -180,6 +181,17 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if vh.forceHTTPS && r.TLS == nil {
+		target := *r.URL
+		target.Scheme = "https"
+		target.Host = host
+		if strings.Contains(host, ":") {
+			target.Host = "[" + host + "]"
+		}
+		target.User = nil
+		http.Redirect(w, r, target.String(), http.StatusPermanentRedirect)
 		return
 	}
 	if r.URL.Path == s.healthPath {

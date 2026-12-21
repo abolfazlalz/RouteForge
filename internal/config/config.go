@@ -40,10 +40,11 @@ type Upstream struct {
 	Address string `yaml:"address"`
 }
 type Server struct {
-	Name   string  `yaml:"name"`
-	Listen int     `yaml:"listen"`
-	TLS    *TLS    `yaml:"tls"`
-	Routes []Route `yaml:"routes"`
+	ForceHTTPS bool    `yaml:"force_https"`
+	Name       string  `yaml:"name"`
+	Listen     int     `yaml:"listen"`
+	TLS        *TLS    `yaml:"tls"`
+	Routes     []Route `yaml:"routes"`
 }
 type TLS struct {
 	Certificate string `yaml:"certificate"`
@@ -148,10 +149,11 @@ type legacyConfig struct {
 	Servers   []legacyServer    `yaml:"servers"`
 }
 type legacyServer struct {
-	Name   string        `yaml:"name"`
-	Listen int           `yaml:"listen"`
-	TLS    *TLS          `yaml:"tls"`
-	Routes []legacyRoute `yaml:"routes"`
+	ForceHTTPS bool          `yaml:"force_https"`
+	Name       string        `yaml:"name"`
+	Listen     int           `yaml:"listen"`
+	TLS        *TLS          `yaml:"tls"`
+	Routes     []legacyRoute `yaml:"routes"`
 }
 type legacyRoute struct {
 	Path            string            `yaml:"path"`
@@ -185,7 +187,7 @@ func parseLegacy(b []byte) (*Config, error) {
 		c.Upstreams[name] = Upstream{Address: address}
 	}
 	for _, server := range legacy.Servers {
-		s := Server{Name: server.Name, Listen: server.Listen, TLS: server.TLS}
+		s := Server{Name: server.Name, Listen: server.Listen, TLS: server.TLS, ForceHTTPS: server.ForceHTTPS}
 		if s.Listen == 0 {
 			s.Listen = c.Global.DefaultPort
 		}

@@ -5,6 +5,21 @@ import (
 	"testing"
 )
 
+func TestParseForceHTTPS(t *testing.T) {
+	for _, input := range []string{
+		"version: 1\nupstreams:\n  app: {address: localhost:8080}\n",
+		"upstreams:\n  app: localhost:8080\n",
+	} {
+		parsed, err := Parse([]byte(input + "servers:\n  - name: app.test\n    force_https: true\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !parsed.Servers[0].ForceHTTPS {
+			t.Fatal("force_https was not preserved")
+		}
+	}
+}
+
 // TestParseDefaultsListenerPort verifies omitted schema v1 ports resolve to HTTP port 80.
 func TestParseDefaultsListenerPort(t *testing.T) {
 	c, err := Parse([]byte("version: 1\nupstreams:\n  app:\n    address: localhost:8080\nservers:\n  - name: app.test\n    routes:\n      - path: /\n        upstream: app\n"))
