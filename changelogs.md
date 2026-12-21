@@ -4,6 +4,20 @@ Add a section for each release before creating its Git tag. The heading must mat
 For example, tag `v1.2.3` requires `## [v1.2.3] - YYYY-MM-DD` or `## v1.2.3`.
 The release workflow publishes the content below that heading up to the next `## ` heading.
 
+## [v0.3.0] - 2026-12-21
+
+### Added
+
+- Add per-server `force_https` support to the Nginx and native engines, including the generated runtime source bundle.
+- Redirect HTTP requests to HTTPS on port 443 with status 308, preserving the request method, path, and query string while removing the incoming HTTP port.
+- Support `force_https` in both version 1 and legacy YAML configurations, with hot reload support in native mode.
+- Document HTTPS redirect setup in English and Persian and add configuration, rendering, and native redirect tests.
+
+### Configuration
+
+- Enable `force_https: true` on an HTTP server and configure the HTTPS listener and certificates separately.
+- HTTPS requests continue normally. HTTP redirects take precedence over routes and the native health endpoint; forwarded protocol headers are not trusted.
+
 ## [v0.1.1] - 2026-10-18
 
 ### Fixed
